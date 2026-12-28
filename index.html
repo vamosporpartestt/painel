@@ -118,7 +118,8 @@ Anúncios(){const as=D.anuncios||[];return [el('section','bloco',el('h1','','An�
 Dicas(){const l=D.leitura||{},b=el('button','sair','Sair deste celular');b.onclick=()=>{loja.tirar();location.reload()};
  return [el('section','bloco',el('h1','','O que os números dizem'),el('p','soft',dia(l.data)?'Escrito em '+dia(l.data):''),el('ul','',...(l.itens||[]).map(t=>el('li','',t))),b)]}
 };
-function pinta(){const u=(D.dias||[]).map(d=>d.data).filter(dia).sort().at(-1);$('quando').textContent=u?'Atualizado em '+dia(u):'';
+function pinta(){const u=[...(D.dias||[])].filter(d=>dia(d.data)).sort((a,b)=>a.data<b.data?-1:1).at(-1),g=new Date(),hj=[g.getFullYear(),String(g.getMonth()+1).padStart(2,'0'),String(g.getDate()).padStart(2,'0')].join('-');
+ $('quando').textContent=u?'Atualizado '+(u.data===hj?'hoje':'em '+dia(u.data).slice(0,5))+(/^\d\d:\d\d$/.test(u.hora||'')?' às '+u.hora.replace(':','h'):''):'';
  $('abas').replaceChildren(...Object.keys(telas).map(t=>{const b=el('button','',t);if(t===aba)b.setAttribute('aria-current','page');b.onclick=()=>{aba=t;pinta();scrollTo(0,0)};return b}));
  $('tela').replaceChildren(...telas[aba]())}
 const mostra=()=>{$('entrar').hidden=true;$('app').hidden=false;pinta()};
