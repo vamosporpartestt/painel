@@ -107,7 +107,7 @@ function linha(t,pts,cor){const NS='http://www.w3.org/2000/svg',s=document.creat
  return el('div','',el('h2','',t),s)}
 const serie=c=>(D.dias||[]).filter(d=>dia(d.data)&&ok(d[c])).sort((a,b)=>a.data<b.data?-1:1);
 
-const engaja=v=>{const i=[v.curtidas,v.comentarios,v.compartilhamentos,v.salvos];return i.every(ok)&&v.views>0?i.reduce((a,b)=>a+b)/v.views*100:null};
+const engaja=v=>{const i=[v.curtidas,v.comentarios,v.compartilhamentos,v.salvos];return i.every(ok)&&v.views>=100?i.reduce((a,b)=>a+b)/v.views*100:null};
 const medidas={'Visualizações':[v=>v.views,x=>n(x)],'Engajamento':[engaja,x=>n(x,1)+'%'],'Ficaram após 3 s':[v=>v.retencao3s,x=>n(x)+'%'],'Viram até o fim':[v=>v.completos,x=>n(x,1)+'%'],'Novos seguidores':[v=>v.novosSeguidores,x=>n(x)]};
 let medida='Visualizações';
 function compara(vs){if(vs.length<2)return el('p','soft','A comparação entre os vídeos aparece aqui quando o segundo vídeo sair.');
@@ -130,7 +130,7 @@ Semana(){const c=(D.cronograma||{}).itens||[],iso=d=>[d.getFullYear(),String(d.g
   el('div','',...(it.length?it.map(x=>el('div','sai',el('h2','',x.titulo||'Vídeo'),x.hora?el('p','','Sai '+x.hora):null,
    el('div','passos',...passos.map(([p,t])=>{const f=(x.feito||[]).includes(p),e=el('span',f?'ok':'',t);e.setAttribute('aria-label',t+(f?': feito':': falta'));return e})),x.obs?el('p','soft',x.obs):null)):[el('p','soft livre','Sem vídeo marcado')])))))]},
 Vídeos(){const vs=[...(D.videos||[])].sort((a,b)=>(b.publicado||'')<(a.publicado||'')?-1:1),mx=Math.max(1,...vs.map(v=>v.views||0));
- return [el('section','bloco',el('h1','','Vídeos'),el('p','soft','Engajamento é a soma de curtidas, comentários, compartilhamentos e salvamentos, dividida pelas visualizações.'),compara(vs),...vs.map(v=>{
+ return [el('section','bloco',el('h1','','Vídeos'),el('p','soft','Engajamento é a soma de curtidas, comentários, compartilhamentos e salvamentos, dividida pelas visualizações. Aparece a partir de 100 visualizações.'),compara(vs),...vs.map(v=>{
   const eng=engaja(v),h=el('h2');
   if(/^https:\/\//.test(v.url||'')){const a=el('a','',v.titulo||'Vídeo');a.href=v.url;a.target='_blank';a.rel='noopener';h.append(a)}else h.append(v.titulo||'Vídeo');
   let b=null;const pg=Math.min(ok(v.viewsPagas)?v.viewsPagas:0,v.views||0);if(ok(v.views)&&(vs.length>1||pg)){b=el('div','barra',...[v.views-pg,pg].map(q=>{const x=el('b');x.style.width=q/mx*100+'%';return x}))}
