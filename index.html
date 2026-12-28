@@ -1,0 +1,136 @@
+<!DOCTYPE html>
+<html lang="pt-BR">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1,viewport-fit=cover">
+<meta name="robots" content="noindex,nofollow">
+<meta name="theme-color" content="#0b090c">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="apple-mobile-web-app-status-bar-style" content="black">
+<meta name="apple-mobile-web-app-title" content="Por Partes">
+<title>Vamos por Partes</title>
+<link rel="manifest" href="manifest.webmanifest">
+<link rel="apple-touch-icon" href="icone-180.png">
+<link rel="icon" href="icone-192.png">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Montserrat:wght@500;700;800&display=swap">
+<style>
+:root{color-scheme:dark;--bg:#0b090c;--ink:#fbe5af;--soft:#c9b990;--line:#3a342b;--blue:#0041f0;--yel:#fdbb05;--red:#ff5a2e}
+*{box-sizing:border-box;min-width:0}
+[hidden]{display:none!important}
+html{-webkit-text-size-adjust:100%}
+body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Montserrat,Arial,sans-serif;overflow-x:clip}
+h1,h2,h3,p,dl,dd,ul{margin:0}
+h1{font-size:28px;line-height:1.1;font-weight:800}h2{font-size:20px;line-height:1.25;font-weight:800}
+button,input{font:inherit}
+:focus-visible{outline:3px solid var(--yel);outline-offset:2px}
+.soft{color:var(--soft);font-size:14px}
+#entrar{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:20px;max-width:420px;margin:auto;padding:24px}
+#entrar img{width:230px;margin-left:-14px}
+#entrar form{display:grid;gap:12px}
+#codigo{width:100%;height:56px;padding:0 16px;border-radius:10px;border:2px solid var(--soft);background:#17130f;color:var(--ink);font-size:20px;font-weight:700;letter-spacing:.06em;text-transform:uppercase}
+#entrar button{height:56px;border:0;border-radius:10px;background:var(--yel);color:#0b090c;font-weight:800;font-size:17px}
+#entrar button:disabled{opacity:.6}
+#erro{color:#ff8a69;min-height:24px}
+#app{max-width:640px;margin:auto;padding:max(12px,env(safe-area-inset-top)) 0 calc(88px + env(safe-area-inset-bottom))}
+.topo{display:flex;justify-content:space-between;align-items:center;gap:12px;padding:4px 16px 14px}
+.topo img{height:64px;margin-left:-6px}.topo p{text-align:right}
+.meta{padding:24px 16px 26px}
+.v{background:var(--blue);color:#fff3d3;--f:var(--yel)}.s{background:var(--yel);color:#0b090c;--f:#0b090c}
+.meta h2{font-size:17px;font-weight:700}
+.big{font-size:clamp(56px,19vw,92px);line-height:1.05;font-weight:800;letter-spacing:-.03em}
+.partes{display:grid;grid-template-columns:repeat(10,1fr);gap:4px;margin:14px 0 12px}
+.partes i{height:44px;border:2px solid currentColor;border-radius:5px;overflow:hidden}.partes b{display:block;height:100%;background:var(--f)}
+.meta p+p{margin-top:4px}.delta{font-weight:800}
+.bloco{padding:28px 16px 0;display:grid;gap:12px}
+.item{border-top:1px solid var(--line);padding:18px 0 6px;display:grid;gap:14px}
+.item a{color:var(--ink)}
+dl{display:grid;grid-template-columns:1fr 1fr;gap:14px 16px}
+dt{font-size:14px;color:var(--soft)}dd{font-size:24px;font-weight:800;line-height:1.2}
+dd.vazio{font-size:15px;font-weight:500;color:var(--soft);line-height:1.9}.dest dd:not(.vazio){color:var(--yel)}
+.barra{height:12px;background:#28231d;border-radius:6px;overflow:hidden;display:flex}.barra b{background:#2f66ff}.barra b+b{background:var(--red)}
+ul{padding-left:20px;display:grid;gap:14px}li::marker{color:var(--red)}
+svg.g{display:block;width:100%;height:200px}svg.g text{font:500 13px Montserrat,Arial,sans-serif;fill:var(--soft)}
+nav{position:fixed;inset:auto 0 0;background:#17130f;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(4,1fr)}
+nav button{height:62px;border:0;background:none;color:var(--soft);font-size:14px;font-weight:700;border-top:4px solid transparent}
+nav button[aria-current]{color:var(--yel);border-color:var(--yel)}
+.sair{justify-self:start;background:none;border:1px solid var(--soft);color:var(--ink);border-radius:10px;height:48px;padding:0 18px;margin-top:12px}
+</style>
+</head>
+<body>
+<main id="entrar" hidden>
+  <img src="logo.svg" alt="Vamos por Partes">
+  <h1>Digite o código de acesso</h1>
+  <form id="form"><input id="codigo" aria-label="Código de acesso" autocomplete="off" autocapitalize="characters" spellcheck="false" placeholder="XXXX-XXXX-XXXX"><button id="botao">Entrar</button></form>
+  <p id="erro" role="alert"></p>
+  <p class="soft">Você só precisa digitar uma vez neste celular.</p>
+</main>
+<div id="app" hidden>
+  <header class="topo"><img src="logo.svg" alt="Vamos por Partes"><p class="soft" id="quando"></p></header>
+  <main id="tela"></main>
+  <nav aria-label="Seções"><div id="abas"></div></nav>
+</div>
+<script>
+{
+const $=i=>document.getElementById(i),ok=x=>typeof x==='number'&&isFinite(x);
+const n=(x,d=0)=>x.toLocaleString('pt-BR',{minimumFractionDigits:d,maximumFractionDigits:d});
+const dia=s=>/^\d{4}-\d\d-\d\d$/.test(s||'')?s.split('-').reverse().join('/'):'';
+const el=(t,c,...f)=>{const e=document.createElement(t);if(c)e.className=c;e.append(...f.filter(x=>x!=null&&x!==''));return e};
+const loja={ler(){try{return localStorage.getItem('vp-codigo')}catch{return null}},por(c){try{localStorage.setItem('vp-codigo',c)}catch{}},tirar(){try{localStorage.removeItem('vp-codigo')}catch{}}};
+const b64=s=>Uint8Array.from(atob(s),c=>c.charCodeAt(0)),limpa=s=>s.toUpperCase().replace(/[^A-Z0-9]/g,'');
+let D,aba='Metas';
+
+async function baixa(){const r=await fetch('dados.enc.json',{cache:'no-cache'});if(!r.ok)throw new Error('rede');return r.json()}
+async function abre(p,cod){
+ const m=await crypto.subtle.importKey('raw',new TextEncoder().encode(cod),'PBKDF2',false,['deriveKey']);
+ const k=await crypto.subtle.deriveKey({name:'PBKDF2',salt:b64(p.sal),iterations:p.voltas,hash:'SHA-256'},m,{name:'AES-GCM',length:256},false,['decrypt']);
+ return JSON.parse(new TextDecoder().decode(await crypto.subtle.decrypt({name:'AES-GCM',iv:b64(p.iv)},k,b64(p.dados))))}
+
+const num=(x,d)=>ok(x)?n(x,d):null;
+const campos=l=>el('dl','',...l.map(([r,v,d])=>el('div',d?'dest':'',el('dt','',r),el('dd',v==null?'vazio':'',v==null?'sem dado':v))));
+const partes=(v,m)=>{const p=el('div','partes',...Array.from({length:10},(_,k)=>{const b=el('b');b.style.width=Math.max(0,Math.min(1,((v||0)-k*m/10)/(m/10)))*100+'%';return el('i','',b)}));p.setAttribute('role','img');p.setAttribute('aria-label',ok(v)?`${n(v)} de ${n(m)}`:'Sem dado');return p};
+function linha(t,pts,cor){const NS='http://www.w3.org/2000/svg',s=document.createElementNS(NS,'svg');s.setAttribute('class','g');s.setAttribute('role','img');s.setAttribute('aria-label',`${t}: de ${n(pts[0][1])} para ${n(pts.at(-1)[1])}`);
+ const mk=(q,a,x)=>{const e=document.createElementNS(NS,q);for(const k in a)e.setAttribute(k,a[k]);if(x!=null)e.textContent=x;s.append(e)};
+ const ro=new ResizeObserver(()=>{const W=s.clientWidth,H=200;if(!W)return;s.replaceChildren();s.setAttribute('viewBox',`0 0 ${W} ${H}`);
+  const m=Math.max(1,...pts.map(p=>p[1])),q=pts.map(p=>+new Date(p[0]+'T12:00')),X=i=>8+(q[i]-q[0])/(q.at(-1)-q[0])*(W-16),Y=v=>H-30-v/m*(H-62);
+  mk('line',{x1:0,x2:W,y1:H-30,y2:H-30,stroke:'var(--line)'});mk('polyline',{points:pts.map((p,i)=>X(i)+','+Y(p[1])).join(' '),fill:'none',stroke:cor,'stroke-width':4,'stroke-linejoin':'round'});
+  if(pts.length<15)pts.forEach((p,i)=>mk('circle',{cx:X(i),cy:Y(p[1]),r:4.5,fill:cor}));
+  mk('text',{x:0,y:H-8},dia(pts[0][0]).slice(0,5));mk('text',{x:W,y:H-8,'text-anchor':'end'},dia(pts.at(-1)[0]).slice(0,5));
+  mk('text',{x:0,y:Y(pts[0][1])-12},n(pts[0][1]));mk('text',{x:W,y:Y(pts.at(-1)[1])-12,'text-anchor':'end'},n(pts.at(-1)[1]))});ro.observe(s);
+ return el('div','',el('h2','',t),s)}
+const serie=c=>(D.dias||[]).filter(d=>dia(d.data)&&ok(d[c])).sort((a,b)=>a.data<b.data?-1:1);
+
+const telas={
+Metas(){const f=[];
+ for(const [c,m,cls,t,cada] of [['views30',1e5,'v','Faltam em visualizações','Meta: 100 mil em 30 dias. Cada parte vale 10 mil.'],['seguidores',1e4,'s','Faltam em seguidores','Meta: 10 mil. Cada parte vale mil.']]){
+  const s=serie(c),u=s.at(-1),a=s.at(-2),v=u?.[c],dif=a?v-a[c]:null;
+  f.push(el('section','meta '+cls,el('h2','',t),el('p','big',ok(v)?(v>=m?'Meta batida':n(m-v)):'–'),partes(v,m),el('p','',ok(v)?`Hoje são ${u.aproximado&&c==='views30'?'cerca de ':''}${n(v)}. ${cada}`:cada),dif==null?null:el('p','delta',`${dif>0?'+':''}${n(dif)} desde ${dia(a.data).slice(0,5)}`)))}
+ const g=[['Visualizações em 30 dias','views30','#6b93ff'],['Seguidores','seguidores','#fdbb05']].filter(x=>serie(x[1]).length>1).map(x=>linha(x[0],serie(x[1]).map(d=>[d.data,d[x[1]]]),x[2]));
+ f.push(el('section','bloco',...(g.length?g:[el('p','soft','O gráfico do dia a dia aparece a partir do segundo dia.')])));return f},
+Vídeos(){const vs=[...(D.videos||[])].sort((a,b)=>(b.publicado||'')<(a.publicado||'')?-1:1),mx=Math.max(1,...vs.map(v=>v.views||0));
+ return [el('section','bloco',el('h1','','Vídeos'),el('p','soft','Engajamento é a soma de curtidas, comentários, compartilhamentos e salvamentos, dividida pelas visualizações.'),...vs.map(v=>{
+  const it=[v.curtidas,v.comentarios,v.compartilhamentos,v.salvos],eng=it.every(ok)&&v.views>0?it.reduce((a,b)=>a+b)/v.views*100:null,h=el('h2');
+  if(/^https:\/\//.test(v.url||'')){const a=el('a','',v.titulo||'Vídeo');a.href=v.url;a.target='_blank';a.rel='noopener';h.append(a)}else h.append(v.titulo||'Vídeo');
+  let b=null;const pg=Math.min(ok(v.viewsPagas)?v.viewsPagas:0,v.views||0);if(ok(v.views)&&(vs.length>1||pg)){b=el('div','barra',...[v.views-pg,pg].map(q=>{const x=el('b');x.style.width=q/mx*100+'%';return x}))}
+  return el('article','item',el('div','',h,el('p','soft',dia(v.publicado)?'Publicado em '+dia(v.publicado):'')),b,pg?el('p','soft','Azul veio sozinho, vermelho veio de anúncio.'):null,campos([['Visualizações',ok(v.views)?(v.aproximado?'≈ ':'')+n(v.views):null],['Engajamento',eng==null?null:n(eng,1)+'%',1],['Ficaram após 3 s',ok(v.retencao3s)?n(v.retencao3s)+'%':null],['Viram até o fim',ok(v.completos)?n(v.completos,1)+'%':null],['Tempo médio',ok(v.tempoMedio)?n(v.tempoMedio,1)+' s':null],['Novos seguidores',num(v.novosSeguidores)],['Curtidas',num(v.curtidas)],['Comentários',num(v.comentarios)],['Compartilhamentos',num(v.compartilhamentos)],['Salvamentos',num(v.salvos)]]),v.publico?el('p','soft','Público: '+v.publico):null)}),vs.length?null:el('p','','Nenhum vídeo registrado ainda.'))]},
+Anúncios(){const as=D.anuncios||[];return [el('section','bloco',el('h1','','Anúncios'),el('p','soft','O que mais importa aqui é quanto custa cada seguidor. O TikTok não paga por visualizações promovidas.'),...as.map(a=>{const m=x=>ok(x)?(a.moeda==='BRL'?'R$ ':a.moeda==='USD'?'US$ ':'')+n(x,2):null;
+  return el('article','item',el('div','',el('h2','',a.titulo||'Anúncio'),el('p','soft',a.obs||'')),campos([['Custo por seguidor',ok(a.gasto)&&a.seguidores>0?m(a.gasto/a.seguidores):null,1],['Gasto',m(a.gasto)],['Visualizações pagas',num(a.views)],['Seguidores ganhos',num(a.seguidores)],['CPM (mil exibições)',m(a.cpm)]]))}),as.length?null:el('p','','Nenhum anúncio registrado ainda.'))]},
+Dicas(){const l=D.leitura||{},b=el('button','sair','Sair deste celular');b.onclick=()=>{loja.tirar();location.reload()};
+ return [el('section','bloco',el('h1','','O que os números dizem'),el('p','soft',dia(l.data)?'Escrito em '+dia(l.data):''),el('ul','',...(l.itens||[]).map(t=>el('li','',t))),b)]}
+};
+function pinta(){const u=(D.dias||[]).map(d=>d.data).filter(dia).sort().at(-1);$('quando').textContent=u?'Atualizado em '+dia(u):'';
+ $('abas').replaceChildren(...Object.keys(telas).map(t=>{const b=el('button','',t);if(t===aba)b.setAttribute('aria-current','page');b.onclick=()=>{aba=t;pinta();scrollTo(0,0)};return b}));
+ $('tela').replaceChildren(...telas[aba]())}
+const mostra=()=>{$('entrar').hidden=true;$('app').hidden=false;pinta()};
+const pede=m=>{$('app').hidden=true;$('entrar').hidden=false;$('erro').textContent=m||''};
+async function entra(cod){let p;try{p=await baixa()}catch{return D?null:pede('Não consegui baixar os números. Confira a internet e tente de novo.')}
+ try{D=await abre(p,cod)}catch{loja.tirar();return pede('Esse código não funcionou. Confira as letras e os números.')}
+ loja.por(cod);mostra()}
+$('form').onsubmit=async e=>{e.preventDefault();const c=limpa($('codigo').value);if(!c)return;$('botao').disabled=true;$('erro').textContent='';await entra(c);$('botao').disabled=false};
+document.addEventListener('visibilitychange',()=>{const c=loja.ler();if(!document.hidden&&D&&c)entra(c)});
+if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
+const c=loja.ler();c?entra(c):pede();
+}
+</script>
+</body>
+</html>
