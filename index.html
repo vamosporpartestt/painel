@@ -21,13 +21,13 @@ html{-webkit-text-size-adjust:100%}
 body{margin:0;background:var(--bg);color:var(--ink);font:500 16px/1.5 Montserrat,Arial,sans-serif;overflow-x:clip}
 h1,h2,h3,p,dl,dd,ul{margin:0}
 h1{font-size:28px;line-height:1.1;font-weight:800}h2{font-size:20px;line-height:1.25;font-weight:800}
-button,textarea{font:inherit}
+button,input{font:inherit}
 :focus-visible{outline:3px solid var(--yel);outline-offset:2px}
 .soft{color:var(--soft);font-size:14px}
 #entrar{min-height:100dvh;display:flex;flex-direction:column;justify-content:center;gap:20px;max-width:420px;margin:auto;padding:24px}
 #entrar img{width:230px;margin-left:-14px}
 #entrar form{display:grid;gap:12px}
-#codigo{width:100%;height:84px;resize:none;padding:14px 16px;border-radius:10px;border:2px solid var(--soft);background:#17130f;color:var(--ink);font-size:18px;font-weight:700;line-height:1.45}
+#codigo{width:100%;height:56px;padding:0 16px;border-radius:10px;border:2px solid var(--soft);background:#17130f;color:var(--ink);font-size:18px;font-weight:700;line-height:1.45}
 #entrar button{height:56px;border:0;border-radius:10px;background:var(--yel);color:#0b090c;font-weight:800;font-size:17px}
 #entrar button:disabled{opacity:.6}
 #erro{color:#ff8a69;min-height:24px}
@@ -61,9 +61,9 @@ nav button[aria-current]{color:var(--yel);border-color:var(--yel)}
 <main id="entrar" hidden>
   <img src="logo.svg" alt="Vamos por Partes">
   <h1>Digite o código de acesso</h1>
-  <form id="form"><textarea id="codigo" rows="2" aria-label="Código de acesso" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="as seis palavras"></textarea><button id="botao">Entrar</button></form>
+  <form id="form"><input id="codigo" aria-label="Código de acesso" autocomplete="off" autocorrect="off" autocapitalize="none" spellcheck="false" enterkeyhint="go" placeholder="código"><button id="botao">Entrar</button></form>
   <p id="erro" role="alert"></p>
-  <p class="soft">Pode separar as palavras com espaço ou traço. Você só precisa digitar uma vez neste celular.</p>
+  <p class="soft">Você só precisa digitar uma vez neste celular.</p>
 </main>
 <div id="app" hidden>
   <header class="topo"><img src="logo.svg" alt="Vamos por Partes"><p class="soft" id="quando"></p></header>
@@ -124,10 +124,9 @@ function pinta(){const u=(D.dias||[]).map(d=>d.data).filter(dia).sort().at(-1);$
 const mostra=()=>{$('entrar').hidden=true;$('app').hidden=false;pinta()};
 const pede=m=>{$('app').hidden=true;$('entrar').hidden=false;$('erro').textContent=m||''};
 async function entra(cod){let p;try{p=await baixa()}catch{return D?null:pede('Não consegui baixar os números. Confira a internet e tente de novo.')}
- try{D=await abre(p,cod)}catch{loja.tirar();return pede('Esse código não funcionou. Confira se as seis palavras estão certas e na ordem.')}
+ try{D=await abre(p,cod)}catch{loja.tirar();return pede('Esse código não funcionou. Confira se digitou certo e tente de novo.')}
  loja.por(cod);mostra()}
 $('form').onsubmit=async e=>{e.preventDefault();const c=limpa($('codigo').value);if(!c)return;$('botao').disabled=true;$('erro').textContent='';await entra(c);$('botao').disabled=false};
-$('codigo').onkeydown=e=>{if(e.key==='Enter'){e.preventDefault();$('form').requestSubmit()}};
 document.addEventListener('visibilitychange',()=>{const c=loja.ler();if(!document.hidden&&D&&c)entra(c)});
 if('serviceWorker' in navigator)navigator.serviceWorker.register('sw.js').catch(()=>{});
 const c=loja.ler();c?entra(c):pede();
