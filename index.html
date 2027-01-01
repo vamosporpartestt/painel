@@ -51,8 +51,8 @@ dd.vazio{font-size:15px;font-weight:500;color:var(--soft);line-height:1.9}.dest 
 ul{padding-left:20px;display:grid;gap:14px}li::marker{color:var(--red)}
 svg.g{display:block;width:100%;height:200px}svg.g text{font:500 13px Montserrat,Arial,sans-serif;fill:var(--soft)}
 nav{position:fixed;inset:auto 0 0;background:#17130f;border-top:1px solid var(--line);padding-bottom:env(safe-area-inset-bottom)}
-nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(5,auto)}
-nav button{height:62px;padding:0 2px;border:0;background:none;color:var(--soft);font-size:clamp(13px,3.6vw,15px);font-weight:700;border-top:4px solid transparent}
+nav div{max-width:640px;margin:auto;display:grid;grid-template-columns:repeat(6,auto)}
+nav button{height:62px;padding:0 2px;border:0;background:none;color:var(--soft);font-size:clamp(11.5px,3.45vw,15px);font-weight:700;border-top:4px solid transparent}
 nav button[aria-current]{color:var(--yel);border-color:var(--yel)}
 .dia{display:grid;grid-template-columns:58px 1fr;gap:12px;border-top:1px solid var(--line);padding:16px 0 4px}
 .data b{display:block;font-size:20px;font-weight:800;line-height:1.2}.data{font-size:14px;color:var(--soft)}.data b{color:var(--ink)}
@@ -68,6 +68,9 @@ nav button[aria-current]{color:var(--yel);border-color:var(--yel)}
 .acoes{display:flex;flex-wrap:wrap;gap:4px 20px;align-items:center}.forte{min-height:48px;padding:0 22px;border:0;border-radius:10px;background:var(--yel);color:#0b090c;font-weight:800}
 .falha{color:#ff8a69;font-size:14px}#salvo{min-height:21px}
 .conta{grid-template-columns:repeat(4,auto);justify-content:space-between;gap:12px;padding:4px 0 8px}.conta div{display:flex;flex-direction:column-reverse;justify-content:flex-end}.conta dt{font-size:13px;line-height:1.3}.conta dd{font-size:34px;line-height:1.1}
+.texto{white-space:pre-wrap;overflow-wrap:anywhere;font-size:18px;line-height:1.6}
+.lista{display:grid}.lista button{border:0;border-top:1px solid var(--line);background:none;color:var(--ink);text-align:left;padding:16px 0;min-height:64px;display:grid;gap:2px}.lista b{font-size:18px;font-weight:800;line-height:1.3}
+.ficha .longo{min-height:52vh;font-size:17px;line-height:1.55}
 .compara{display:grid;gap:14px;padding-bottom:12px}.filtros{display:flex;flex-wrap:wrap;gap:8px}
 .filtros button{min-height:44px;padding:0 14px;border-radius:8px;border:1px solid var(--soft);background:none;color:var(--ink);font-size:14px;font-weight:700}.filtros [aria-pressed=true]{background:var(--yel);border-color:var(--yel);color:#0b090c}
 .linha{display:grid;grid-template-columns:1fr auto;gap:6px 12px;align-items:end;line-height:1.3}.linha strong{font-weight:800}.linha .barra{grid-column:1/-1}
@@ -109,23 +112,28 @@ const SEMANA='https://api.github.com/repos/vamosporpartestt/painel/contents/cron
 const chave={ler(){try{return localStorage.getItem('vp-chave')}catch{return null}},por(c){localStorage.setItem('vp-chave',c)},tirar(){try{localStorage.removeItem('vp-chave')}catch{}}};
 let semana=null,fila=Promise.resolve(),pend=0,ficha=null,recado='';
 const diz=t=>{recado=t;const s=$('salvo');if(s)s.textContent=t};
-const atual=()=>semana||(D.cronograma||{}).itens||[];
+const tudo=()=>semana||D.cronograma||{},atual=()=>tudo().itens||[];
+// Texto ainda não salvo fica neste celular até a gravação dar certo.
+const sobra={ler(){try{return JSON.parse(localStorage.getItem('vp-rascunhos'))||{}}catch{return{}}},grava(o){try{localStorage.setItem('vp-rascunhos',JSON.stringify(o))}catch{}},por(r){const o=sobra.ler();o[r.id]=r;sobra.grava(o)},tirar(id,t){const o=sobra.ler();if(o[id]&&(t==null||o[id].texto===t)){delete o[id];sobra.grava(o)}}};
+let rot=null;
+const livre=()=>!ficha&&!(rot&&rot.escreve),editavel=()=>aba==='Semana'||aba==='Roteiros',codigoNovo=()=>Date.now().toString(36)+Math.random().toString(36).slice(2,6);
 async function leSemana(ch){
  if(ch){const q=await fetch(SEMANA+'?ref=semana',{cache:'no-store',headers:{Authorization:'Bearer '+ch,Accept:'application/vnd.github+json'}});if(!q.ok)throw q.status;const j=await q.json();return{sha:j.sha,p:JSON.parse(atob(j.content))}}
  for(const [u,h] of [[SEMANA+'?ref=semana',{Accept:'application/vnd.github.raw+json'}],[RESERVA,{}]])try{const q=await fetch(u,{cache:'no-store',headers:h});if(q.ok)return{p:await q.json()}}catch{}
  throw 0}
-async function buscaSemana(){if(pend)return;try{const ch=chave.ler(),cod=loja.ler();const x=await(ch?leSemana(ch).catch(()=>leSemana()):leSemana());const o=await abre(x.p,cod);if(pend)return;semana=o.itens||[];if(aba==='Semana'&&!ficha)pinta()}catch{}}
-async function grava(fn,ch){for(let t=0;;t++){const x=await leSemana(ch),cod=loja.ler(),o=await abre(x.p,cod);o.itens=o.itens||[];fn(o.itens);
+async function buscaSemana(){if(pend)return;try{const ch=chave.ler(),cod=loja.ler();const x=await(ch?leSemana(ch).catch(()=>leSemana()):leSemana());const o=await abre(x.p,cod);if(pend)return;semana=o;if(editavel()&&livre())pinta()}catch{}}
+async function grava(fn,ch){for(let t=0;;t++){const x=await leSemana(ch),cod=loja.ler(),o=await abre(x.p,cod);o.itens=o.itens||[];fn(o);
   const iv=crypto.getRandomValues(new Uint8Array(12)),k=await segredo(cod,x.p.sal,x.p.voltas),d=new Uint8Array(await crypto.subtle.encrypt({name:'AES-GCM',iv},k,new TextEncoder().encode(JSON.stringify(o)))),t64=u=>btoa(Array.from(u,c=>String.fromCharCode(c)).join(''));
   const quem={name:'Vamos por Partes',email:'painel@localhost.invalid'};
   const q=await fetch(SEMANA,{method:'PUT',headers:{Authorization:'Bearer '+ch,Accept:'application/vnd.github+json','Content-Type':'application/json'},body:JSON.stringify({message:'Atualiza a semana',branch:'semana',sha:x.sha,author:quem,committer:quem,content:btoa(JSON.stringify({sal:x.p.sal,voltas:x.p.voltas,iv:t64(iv),dados:t64(d)}))})});
-  if(q.ok)return o.itens;if((q.status===409||q.status===422)&&t<4){await new Promise(r=>setTimeout(r,400*(t+1)));continue}throw q.status}}
+  if(q.ok)return o;if((q.status===409||q.status===422)&&t<4){await new Promise(r=>setTimeout(r,400*(t+1)));continue}throw q.status}}
 const motivo=e=>e===401?'A chave não vale mais. Troque a chave no fim desta tela.':e===403||e===404?'Esta chave não tem permissão para gravar.':'Não salvou. Confira a internet e tente de novo.';
 // Mostra a mudança na hora e grava em seguida, sempre sobre a versão mais nova, para não apagar o que a outra pessoa marcou.
-function muda(fn){const l=structuredClone(atual());fn(l);semana=l;pend++;diz('Salvando…');pinta();
- fila=fila.then(async()=>{let m='Salvo',novo=null;try{novo=await grava(fn,chave.ler())}catch(e){m=motivo(e)}
+const muda=fn=>mudaTudo(o=>fn(o.itens));
+function mudaTudo(fn){const l=structuredClone(tudo());l.itens=l.itens||[];fn(l);semana=l;pend++;diz('Salvando…');pinta();
+ return fila=fila.then(async()=>{let m='Salvo',novo=null;try{novo=await grava(fn,chave.ler())}catch(e){m=motivo(e)}
   pend--;if(novo){if(!pend)semana=novo}else if(!pend){semana=null;await buscaSemana()}
-  diz(m);if(!pend&&!ficha&&aba==='Semana')pinta()})}
+  diz(m);if(!pend&&livre()&&editavel())pinta();return !!novo})}
 // Prontos fazem parte de Para sair; Postados + Para sair = Total.
 const conta=l=>{const t=(x,...p)=>p.every(q=>(x.feito||[]).includes(q)),s=l.filter(x=>!t(x,'publicado'));return[['Postados',l.length-s.length],['Prontos',s.filter(x=>t(x,'roteiro','edicao')).length],['Para sair',s.length],['Total',l.length]]};
 const mexe=(id,f)=>l=>{const x=l.find(x=>x.id===id);if(x)f(x)};
@@ -134,10 +142,27 @@ function abreFicha(x){ficha={dia0:x.data,hora:'',obs:'',titulo:'',...x};pinta();
 function formulario(){const f=el('form','ficha'),d=el('input'),erro=el('p','falha'),ok2=el('button','forte','Salvar'),c=el('button','quieto','Cancelar'),a=el('button','quieto','Apagar vídeo');d.type='date';d.required=true;c.type=a.type='button';erro.setAttribute('role','alert');
  const o=el('textarea');o.rows=2;f.append(campo('Vídeo',el('input'),'titulo','Nome do vídeo'),campo('Dia',d,'data'),campo('Horário (se já souber)',el('input'),'hora','entre 18h e 21h'),campo('O que precisa',o,'obs','Ex.: Nicolas gravar a voz'),erro,el('div','acoes',ok2,c,ficha.id?a:null));
  f.onsubmit=e=>{e.preventDefault();const t=ficha.titulo.trim();if(!t||!dia(ficha.data)){erro.textContent=t?'Escolha o dia.':'Escreva o nome do vídeo.';return}
-  const v={titulo:t,data:ficha.data,hora:ficha.hora.trim(),obs:ficha.obs.trim()},id=ficha.id,novo=id||Date.now().toString(36)+Math.random().toString(36).slice(2,6);ficha=null;
+  const v={titulo:t,data:ficha.data,hora:ficha.hora.trim(),obs:ficha.obs.trim()},id=ficha.id,novo=id||codigoNovo();ficha=null;
   muda(l=>{const x=l.find(x=>x.id===novo);if(x)Object.assign(x,v);else if(!id)l.push({id:novo,feito:[],...v})})};
  c.onclick=()=>{ficha=null;pinta()};
  a.onclick=()=>{if(!a.dataset.certo){a.dataset.certo=1;a.textContent='Toque de novo para apagar';return}const id=ficha.id;ficha=null;muda(l=>{const i=l.findIndex(x=>x.id===id);if(i>=0)l.splice(i,1)})};
+ return f}
+const status=()=>{const st=el('p','soft',recado);st.id='salvo';st.setAttribute('role','status');return st};
+const sobe=()=>{pinta();scrollTo(0,0)};
+function escreve(x){const d=sobra.ler()[x.id];rot={escreve:true,id:x.id,titulo:x.titulo||'',texto:x.texto||'',orig:x.texto||'',existe:!!x.texto,...d};sobe()}
+function salvaRoteiro(v){const copia=codigoNovo();
+ mudaTudo(o=>{const l=o.roteiros=o.roteiros||[],x=l.find(x=>x.id===v.id),y={titulo:v.titulo.trim(),texto:v.texto,data:hojeIso()};
+  if(!x)return void l.push({id:v.id,...y});
+  // Se a outra pessoa mudou o texto enquanto este era escrito, a versão dela vira uma cópia em vez de sumir.
+  if(x.texto!==v.orig&&x.texto!==v.texto&&!l.some(z=>z.id===copia))l.push({...x,id:copia,titulo:x.titulo+' (outra versão)'});
+  Object.assign(x,y)}).then(certo=>{if(certo){sobra.tirar(v.id,v.texto);if(aba==='Roteiros'&&livre())pinta()}})}
+function escrita(){const f=el('form','ficha'),t=el('input'),a=el('textarea','longo'),e=el('p','falha'),s=el('button','forte','Salvar'),c=el('button','quieto','Cancelar'),g=el('button','quieto','Apagar roteiro');c.type=g.type='button';e.setAttribute('role','alert');
+ t.value=rot.titulo;t.placeholder='Nome do vídeo';a.value=rot.texto;a.placeholder='Cole ou escreva o texto aqui';
+ t.oninput=a.oninput=()=>{rot.titulo=t.value;rot.texto=a.value;sobra.por(rot)};
+ f.append(el('label','','Título',t),el('label','','Texto',a),e,el('div','acoes',s,c,rot.existe?g:null));
+ f.onsubmit=q=>{q.preventDefault();if(!rot.titulo.trim()||!rot.texto.trim()){e.textContent=rot.titulo.trim()?'Escreva o texto do roteiro.':'Escreva o título.';return}const v=rot;sobra.por(v);rot={id:v.id};salvaRoteiro(v);scrollTo(0,0)};
+ c.onclick=()=>{if(sobra.ler()[rot.id]&&!c.dataset.certo){c.dataset.certo=1;c.textContent='Toque de novo para descartar';return}sobra.tirar(rot.id);rot=rot.existe?{id:rot.id}:null;sobe()};
+ g.onclick=()=>{if(!g.dataset.certo){g.dataset.certo=1;g.textContent='Toque de novo para apagar';return}const id=rot.id;sobra.tirar(id);rot=null;mudaTudo(o=>{o.roteiros=(o.roteiros||[]).filter(x=>x.id!==id)});scrollTo(0,0)};
  return f}
 function pedeChave(){if(chave.ler()){const b=el('button','quieto','Trocar ou tirar a chave deste celular');b.onclick=()=>{chave.tirar();ficha=null;diz('');pinta()};return b}
  const f=el('form','ficha'),i=el('input'),b=el('button','forte','Liberar edição'),m=el('p','falha');i.type='password';i.autocomplete='off';i.placeholder='Cole a chave aqui';m.setAttribute('role','alert');
@@ -189,6 +214,16 @@ Semana(){const c=atual(),pode=!!chave.ler(),iso=d=>[d.getFullYear(),String(d.get
  return [el('section','bloco',el('h1','','Semana'),el('dl','conta',...conta(c).map(([t,v])=>el('div','',el('dt','',t),el('dd','',n(v))))),el('p','soft',pode?'Prontos têm roteiro e edição feitos, mas ainda não saíram. Toque nas etapas para marcar.':'O que sai em cada dia e o que já está pronto.'),pode?st:null,...dias.map(([d,q,it])=>el('article','dia'+(q===hj?' hoje':''),
   el('p','data',el('b','',d.toLocaleDateString('pt-BR',{weekday:'short'}).replace('.','')),dia(q).slice(0,5)),
   el('div','',...it.map(video),ficha&&!ficha.id&&ficha.dia0===q?formulario():pode?novo(q):it.length?null:el('p','soft livre','Sem vídeo marcado')))),pedeChave())]},
+Roteiros(){const l=tudo().roteiros||[],pode=!!chave.ler(),bt=(c,t,f)=>{const b=el('button',c,t);b.onclick=f;return b};
+ if(rot&&rot.escreve)return[el('section','bloco',el('h1','',rot.existe?'Editar roteiro':'Novo roteiro'),escrita())];
+ const x=rot&&l.find(x=>x.id===rot.id),s=sobra.ler();
+ if(x){const cp=bt('quieto','Copiar texto',async()=>{try{await navigator.clipboard.writeText(x.texto);cp.textContent='Copiado'}catch{cp.textContent='Não consegui copiar'}});
+  return[el('section','bloco',bt('quieto','Voltar para os roteiros',()=>{rot=null;sobe()}),el('h1','',x.titulo),pode?status():null,el('div','acoes',pode?bt('quieto',s[x.id]?'Continuar texto não salvo':'Editar',()=>escreve(x)):null,cp),el('p','texto',x.texto))]}
+ const soltos=pode?Object.values(s).filter(r=>!l.some(x=>x.id===r.id)):[];
+ return[el('section','bloco',el('h1','','Roteiros'),pode?status():null,pode?bt('forte','Novo roteiro',()=>escreve({id:codigoNovo()})):null,
+  el('div','lista',...soltos.map(r=>bt('',el('b','',r.titulo||'Sem título'),()=>escreve(r))).map(b=>{b.append(el('span','falha','Não salvo. Toque para continuar.'));return b}),
+   ...[...l].sort((a,b)=>(b.data||'')<(a.data||'')?-1:(b.data||'')>(a.data||'')?1:0).map(x=>{const b=bt('',el('b','',x.titulo),()=>{rot={id:x.id};recado='';sobe()});b.append(s[x.id]&&pode?el('span','falha','Tem mudança não salva'):el('span','soft',dia(x.data)?'Salvo em '+dia(x.data).slice(0,5):''));return b})),
+  l.length||soltos.length?null:el('p','soft',pode?'Nenhum roteiro ainda.':'Nenhum roteiro ainda. Para escrever por aqui, libere a edição abaixo.'),pode?null:pedeChave())]},
 Vídeos(){const vs=[...(D.videos||[])].sort((a,b)=>(b.publicado||'')<(a.publicado||'')?-1:1),mx=Math.max(1,...vs.map(v=>v.views||0));
  return [el('section','bloco',el('h1','','Vídeos'),el('p','soft','Engajamento é a soma de curtidas, comentários, compartilhamentos e salvamentos, dividida pelas visualizações. Aparece a partir de 100 visualizações.'),compara(vs),...vs.map(v=>{
   const eng=engaja(v),h=el('h2');
@@ -197,14 +232,15 @@ Vídeos(){const vs=[...(D.videos||[])].sort((a,b)=>(b.publicado||'')<(a.publicad
   return el('article','item',el('div','',h,el('p','soft',dia(v.publicado)?'Publicado em '+dia(v.publicado):'')),b,pg?el('p','soft','Azul veio sozinho, vermelho veio de anúncio.'):null,campos([['Visualizações',ok(v.views)?(v.aproximado?'≈ ':'')+n(v.views):null],['Engajamento',eng==null?null:n(eng,1)+'%',1],['Ficaram após 3 s',ok(v.retencao3s)?n(v.retencao3s)+'%':null],['Viram até o fim',ok(v.completos)?n(v.completos,1)+'%':null],['Tempo médio',ok(v.tempoMedio)?n(v.tempoMedio,1)+' s':null],['Novos seguidores',num(v.novosSeguidores)],['Curtidas',num(v.curtidas)],['Comentários',num(v.comentarios)],['Compartilhamentos',num(v.compartilhamentos)],['Salvamentos',num(v.salvos)]]),v.publico?el('p','soft','Público: '+v.publico):null)}),vs.length?null:el('p','','Nenhum vídeo registrado ainda.'))]},
 Anúncios(){const as=D.anuncios||[];return [el('section','bloco',el('h1','','Anúncios'),el('p','soft','O que mais importa aqui é quanto custa cada seguidor. O TikTok não paga por visualizações promovidas.'),...as.map(a=>{const m=x=>ok(x)?(a.moeda==='BRL'?'R$ ':a.moeda==='USD'?'US$ ':'')+n(x,2):null;
   return el('article','item',el('div','',el('h2','',a.titulo||'Anúncio'),el('p','soft',a.obs||'')),campos([['Custo por seguidor',ok(a.gasto)&&a.seguidores>0?m(a.gasto/a.seguidores):null,1],['Gasto',m(a.gasto)],['Visualizações pagas',num(a.views)],['Seguidores ganhos',num(a.seguidores)],['CPM (mil exibições)',m(a.cpm)]]))}),as.length?null:el('p','','Nenhum anúncio registrado ainda.'))]},
-Dicas(){const l=D.leitura||{},b=el('button','sair','Sair deste celular');b.onclick=()=>{loja.tirar();chave.tirar();location.reload()};
+Dicas(){const l=D.leitura||{},b=el('button','sair','Sair deste celular');b.onclick=()=>{loja.tirar();chave.tirar();sobra.grava({});location.reload()};
  return [el('section','bloco',el('h1','','O que os números dizem'),el('p','soft',dia(l.data)?'Escrito em '+dia(l.data):''),el('ul','',...(l.itens||[]).map(t=>el('li','',t))),b)]}
 };
 function pinta(){const u=[...(D.dias||[])].filter(d=>dia(d.data)).sort((a,b)=>a.data<b.data?-1:1).at(-1),g=new Date(),hj=[g.getFullYear(),String(g.getMonth()+1).padStart(2,'0'),String(g.getDate()).padStart(2,'0')].join('-');
  $('quando').textContent=u?'Atualizado '+(u.data===hj?'hoje':'em '+dia(u.data).slice(0,5))+(/^\d\d:\d\d$/.test(u.hora||'')?' às '+u.hora.replace(':','h'):''):'';
- $('abas').replaceChildren(...Object.keys(telas).map(t=>{const b=el('button','',t);if(t===aba)b.setAttribute('aria-current','page');b.onclick=()=>{aba=t;ficha=null;recado='';pinta();scrollTo(0,0)};return b}));
+ $('abas').replaceChildren(...Object.keys(telas).map(t=>{const b=el('button','',t);if(t===aba)b.setAttribute('aria-current','page');b.onclick=()=>{aba=t;ficha=null;rot=null;recado='';pinta();scrollTo(0,0)};return b}));
  $('tela').replaceChildren(...telas[aba]())}
-const mostra=()=>{$('entrar').hidden=true;$('app').hidden=false;if(!ficha)pinta();buscaSemana()};
+const mostra=()=>{$('entrar').hidden=true;$('app').hidden=false;if(livre())pinta();buscaSemana()};
+function hojeIso(){const g=new Date();return[g.getFullYear(),String(g.getMonth()+1).padStart(2,'0'),String(g.getDate()).padStart(2,'0')].join('-')}
 const pede=m=>{$('app').hidden=true;$('entrar').hidden=false;$('erro').textContent=m||''};
 async function entra(cod){let p;try{p=await baixa()}catch{return D?null:pede('Não consegui baixar os números. Confira a internet e tente de novo.')}
  try{D=await abre(p,cod)}catch{loja.tirar();return pede('Esse código não funcionou. Confira se digitou certo e tente de novo.')}
